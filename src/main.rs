@@ -13,7 +13,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
 async fn main() {
-    // 加载环境变量
+    // 加载 .env 文件（Docker 环境下不需要，但本地开发需要）
     dotenv().ok();
 
     // 初始化日志
@@ -25,13 +25,22 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
+    // 读取配置
+    let database_url = env::var("DATABASE_URL")
+        .expect("DATABASE_URL must be set");
+    
+    let host = env::var("APP_HOST")
+        .unwrap_or_else(|_| "0.0.0.0".to_string());  // Docker 中要用 0.0.0.0
+    
+    let port = env::var("APP_PORT")
+        .unwrap_or_else(|_| "8000".to_string());
+
     // 获取数据库连接
-    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let pool = db::create_pool(&database_url)
         .await
-        .expect("Failed to create pool");
+        .expect("Failed to create database pool");
 
-    tracing::info!("Database connected successfully");
+    tracing::info!("✅ Database connected successfully");
 
     // 配置 CORS
     let cors = CorsLayer::new()
@@ -55,17 +64,23 @@ async fn main() {
         .with_state(pool);
 
     // 启动服务器
-    let host = env::var("SERVER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
-    let port = env::var("SERVER_PORT").unwrap_or_else(|_| "3000".to_string());
     let addr = format!("{}:{}", host, port);
-
-    tracing::info!("Server running on http://{}", addr);
+    
+    tracing::info!("🚀 Server starting on http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
-        .expect("Failed to bind address");
+        .unwrap_or_else(|e| {
+            tracing::error!("❌ Failed to bind to {}: {}", addr, e);
+            std::process::exit(1);
+        });
+
+    tracing::info!("✅ Server is running on http://{}", addr);
 
     axum::serve(listener, app)
         .await
-        .expect("Failed to start server");
+        .unwrap_or_else(|e| {
+            tracing::error!("❌ Server error: {}", e);
+            std::process::exit(1);
+        });
 }
