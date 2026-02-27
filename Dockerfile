@@ -1,5 +1,6 @@
 # 构建阶段 - 使用最新的 Rust
-FROM rust:latest AS builder
+# FROM rust:latest AS builder
+FROM registry.cn-hangzhou.aliyuncs.com/baitech/rust:latest AS builder
 
 # 安装编译依赖
 RUN apt-get update && apt-get install -y \
