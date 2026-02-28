@@ -1,0 +1,22 @@
+name: fitness_backend
+
+services:
+  backend:
+    image: registry.cn-hangzhou.aliyuncs.com/baitech/fitness-backend:latest
+    container_name: fitness-backend
+    restart: always
+    ports:
+      - "8001:8001"
+    environment:
+      # 使用容器名 'fitness-postgres' 作为主机名
+      DATABASE_URL: postgresql://postgres:123456@fitness-postgres:5432/fitness_db
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8001
+      RUST_LOG: ${RUST_LOG:-info}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    networks:
+      - fitness-network
+
+networks:
+  fitness-network:
+    external: true  # 使用外部已存在的网络

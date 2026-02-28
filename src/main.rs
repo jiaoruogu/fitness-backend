@@ -3,13 +3,15 @@ mod handlers;
 mod models;
 
 use axum::{
-    routing::{get, post, delete},
+    routing::{delete, get, post},
     Router,
 };
 use dotenv::dotenv;
 use std::env;
 use tower_http::cors::{Any, CorsLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+
 
 #[tokio::main]
 async fn main() {
@@ -26,14 +28,11 @@ async fn main() {
         .init();
 
     // 读取配置
-    let database_url = env::var("DATABASE_URL")
-        .expect("DATABASE_URL must be set");
-    
-    let host = env::var("APP_HOST")
-        .unwrap_or_else(|_| "0.0.0.0".to_string());  // Docker 中要用 0.0.0.0
-    
-    let port = env::var("APP_PORT")
-        .unwrap_or_else(|_| "8000".to_string());
+    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+
+    let host = env::var("APP_HOST").unwrap_or_else(|_| "0.0.0.0".to_string()); // Docker 中要用 0.0.0.0
+
+    let port = env::var("APP_PORT").unwrap_or_else(|_| "8000".to_string());
 
     // 获取数据库连接
     let pool = db::create_pool(&database_url)
@@ -53,6 +52,7 @@ async fn main() {
         // 用户路由
         .route("/api/register", post(handlers::user::register))
         .route("/api/login", post(handlers::user::login))
+        .route("/api/auth/wx-login", post(handlers::user::wx_login))
         // 健身记录路由
         .route("/api/records", post(handlers::fitness::create_record))
         .route("/api/records", get(handlers::fitness::get_records))
@@ -65,7 +65,7 @@ async fn main() {
 
     // 启动服务器
     let addr = format!("{}:{}", host, port);
-    
+
     tracing::info!("🚀 Server starting on http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr)
@@ -77,10 +77,8 @@ async fn main() {
 
     tracing::info!("✅ Server is running on http://{}", addr);
 
-    axum::serve(listener, app)
-        .await
-        .unwrap_or_else(|e| {
-            tracing::error!("❌ Server error: {}", e);
-            std::process::exit(1);
-        });
+    axum::serve(listener, app).await.unwrap_or_else(|e| {
+        tracing::error!("❌ Server error: {}", e);
+        std::process::exit(1);
+    });
 }
