@@ -11,6 +11,25 @@ use std::env;
 use tower_http::cors::{Any, CorsLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
+
+#[derive(OpenApi)]
+#[openapi(
+    // 1. 注册所有的 Handler 函数（现在先填一个测试）
+    paths(
+        handlers::user::wx_login, 
+    ),
+    // 2. 注册所有在接口中用到的数据模型
+    components(
+        schemas(models::user::WxLoginPayload)
+    ),
+    tags(
+        (name = "Fitness-Backend", description = "健身打卡系统 API")
+    )
+)]
+struct ApiDoc;
+
 
 
 #[tokio::main]
@@ -49,10 +68,11 @@ async fn main() {
 
     // 构建路由
     let app = Router::new()
+    .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         // 用户路由
         .route("/api/register", post(handlers::user::register))
         .route("/api/login", post(handlers::user::login))
-        .route("/api/auth/wx-login", post(handlers::user::wx_login))
+        .route("/api/wx_login", post(handlers::user::wx_login))
         // 健身记录路由
         .route("/api/records", post(handlers::fitness::create_record))
         .route("/api/records", get(handlers::fitness::get_records))

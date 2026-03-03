@@ -68,11 +68,11 @@ pub async fn login(
 //   2. 用 openid 查用户表
 //      - 存在 → 直接返回 user_id
 //      - 不存在 → 自动插入新用户，返回新 user_id
-// ─────────────────────────────────────────────────
+// ──────────────────────────────────────────────s───
 #[utoipa::path(
     post,
-    path = "/wx_login",
-    request_body=WxLoginPayload,
+    path = "/api/wx_login",
+    request_body = WxLoginPayload,
     responses(
         (status = 200, description = "Get todo success", body = String)
     )
